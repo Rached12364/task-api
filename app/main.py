@@ -76,6 +76,7 @@ async def observe(request: Request, call_next):
         method=request.method, path=path, status=response.status_code,
         duration_ms=round(duration * 1000, 2))
     response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
     return response
 
 
