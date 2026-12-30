@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: task-api
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: task-api}
+  template:
+    metadata:
+      labels: {app: task-api}
+    spec:
+      containers:
+        - name: api
+          image: task-api:local
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8000}]
+          env:
+            - {name: REDIS_URL, value: "redis://redis:6379"}
+            - {name: OTEL_SERVICE_NAME, value: task-api}
+          livenessProbe:
+            httpGet: {path: /health, port: 8000}
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet: {path: /ready, port: 8000}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            requests: {cpu: 100m, memory: 96Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: task-api
+spec:
+  selector: {app: task-api}
+  ports: [{port: 80, targetPort: 8000}]
